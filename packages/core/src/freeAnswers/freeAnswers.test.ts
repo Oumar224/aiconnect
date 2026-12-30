@@ -169,20 +169,28 @@ test('the gateway codes of the free answers read as the free failures', () => {
   assert.equal(refusalCodeOf(403, 'plan_free_refused'), 'free_refused');
   assert.equal(refusalCodeOf(401, 'plan_free_pass_required'), 'free_refused');
   assert.equal(refusalCodeOf(402, 'plan_free_week_used'), 'free_week_used');
-  assert.equal(refusalCodeOf(404, 'plan_site_key_unknown'), 'free_refused');
 });
 
-test('a refused site key ends the free answers as unavailable instead of as an unavailable model', async () => {
-  const played: Played = { left: 3, calls: [] };
-  const reach = gateway(played);
-  const free = new FreeAnswers({ gateway: GATEWAY, siteKey: SITE_KEY, onChange: () => undefined,
-    storage: mapStorage(), fetch: (input, init) => input.endsWith('/_plan/free/challenge')
-      ? json(404, { error: { code: 'plan_site_key_unknown', message: 'This site key is not active for this page.' } })
-      : reach(input, init) });
+test('a refused site key ends the free answers for this page only, and a working key answers on the next page',
+  async () => {
+    const played: Played = { left: 3, calls: [] };
+    const reach = gateway(played);
+    const storage = mapStorage();
+    const refused = new FreeAnswers({ gateway: GATEWAY, siteKey: SITE_KEY, onChange: () => undefined,
+      storage, fetch: (input, init) => input.endsWith('/_plan/free/challenge')
+        ? json(404, { error: { code: 'plan_site_key_unknown', message: 'This site key is not active for this page.' } })
+        : reach(input, init) });
 
-  await assert.rejects(free.state()!.session!.chat(question), { code: 'free_refused' });
-  assert.deepEqual(free.state(), { left: 0, ended: 'free_refused' });
-});
+    await assert.rejects(refused.state()!.session!.chat(question), { code: 'free_refused' });
+    assert.deepEqual(refused.state(), { left: 0, ended: 'free_refused' });
+    assert.equal(storage.getItem(FREE_ANSWERS_KEY), null);
+
+    const next = new FreeAnswers({ gateway: GATEWAY, siteKey: SITE_KEY, onChange: () => undefined,
+      storage, fetch: reach });
+    const answer = await next.state()!.session!.chat(question);
+    assert.equal(answer.message.content, 'Try Piranesi.');
+    assert.equal(next.state()?.left, 2);
+  });
 
 test('the free answers answer the page only without a wallet or an account', () => {
   const { free } = freeAnswers({ left: 3, calls: [] });

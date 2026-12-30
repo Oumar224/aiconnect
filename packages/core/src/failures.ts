@@ -110,8 +110,6 @@ const PROVIDER_CODES: Record<string, WalletFailureCode> = {
   plan_free_refused: 'free_refused',
   plan_free_pass_required: 'free_refused',
   plan_free_week_used: 'free_week_used',
-  // A 404, like an unknown model, so the code keeps a refused site key from reading as one.
-  plan_site_key_unknown: 'free_refused',
   plan_token_invalid: 'account_signed_out',
   plan_session_ended: 'account_signed_out',
   plan_rate_limited: 'account_limit',

@@ -42,6 +42,14 @@ test('the guards attribute drops a policy with a field of the wrong shape and sa
   assert.equal(guardsOf({ questionPatterns: ['a\\-b'] }), undefined);
   assert.equal(guardsOf({ scope: 'books', denyPatterns: ['('] }), undefined);
   assert.equal(error.mock.callCount(), 6);
+  assert.deepEqual(error.mock.calls.map((call) => String(call.arguments[0])), [
+    '<aiconnect-chat> ignores its guards attribute: "maxAttachmentText" is not a positive integer.',
+    '<aiconnect-chat> ignores its guards attribute: "maxAttachmentText" is not a positive integer.',
+    '<aiconnect-chat> ignores its guards attribute: "maxInputLength" is not a positive integer.',
+    '<aiconnect-chat> ignores its guards attribute: "denyPatterns" is not a list of valid patterns.',
+    '<aiconnect-chat> ignores its guards attribute: "questionPatterns" is not a list of valid Unicode patterns.',
+    '<aiconnect-chat> ignores its guards attribute: "denyPatterns" is not a list of valid patterns.',
+  ]);
 });
 
 test('the guards attribute keeps its known fields when an unknown field is present, and names the field', (t) => {
